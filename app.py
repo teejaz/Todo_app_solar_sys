@@ -120,10 +120,10 @@ def call_openai_api(goal, tasks, api_key):
 def call_gemini_api(goal, tasks, api_key):
     """Call Gemini API for task analysis"""
     prompt = create_analysis_prompt(goal, tasks)
-    
-    # Updated Gemini API endpoint and model name
+
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     response = requests.post(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{os.getenv("GEMINI_MODEL", "gemini-3.8-flash")}:generateContent?key={api_key}",
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}",
         headers={"Content-Type": "application/json"},
         json={
             "contents": [{"parts": [{"text": prompt}]}]
