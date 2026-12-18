@@ -132,7 +132,7 @@ Return ONLY a JSON array with this exact format:
 """
 
 
-def _http_json(url, payload, headers=None, timeout=12):
+def _http_json(url, payload, headers=None, timeout=8):
     """POST JSON via urllib (stdlib only) and return the parsed response."""
     req = urllib.request.Request(
         url,
@@ -151,7 +151,7 @@ def _http_json(url, payload, headers=None, timeout=12):
 def call_openai_api(goal, tasks, api_key):
     """Call OpenAI chat completions API for task analysis"""
     last_error = None
-    for model in ('gpt-4o-mini', 'gpt-3.5-turbo'):
+    for model in os.getenv('OPENAI_MODELS', 'gpt-5-mini,gpt-5.1-mini,gpt-4.1-mini,gpt-4o-mini').split(','):
         try:
             response = _http_json(
                 'https://api.openai.com/v1/chat/completions',
@@ -172,7 +172,7 @@ def call_openai_api(goal, tasks, api_key):
 def call_gemini_api(goal, tasks, api_key):
     """Call Gemini generateContent API for task analysis"""
     last_error = None
-    for model in ('gemini-2.0-flash', 'gemini-1.5-flash'):
+    for model in os.getenv('GEMINI_MODELS', 'gemini-3.8-flash,gemini-2.5-flash,gemini-2.0-flash').split(','):
         try:
             response = _http_json(
                 f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}',
