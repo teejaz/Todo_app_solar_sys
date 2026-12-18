@@ -140,31 +140,49 @@ def _http_json(url, payload, headers=None, timeout=12):
         headers={'Content-Type': 'application/json', **(headers or {})},
         method='POST'
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode('utf-8'))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode('utf-8', 'replace')[:300]
+        raise Exception(f'HTTP {e.code}: {detail}')
 
 
 def call_openai_api(goal, tasks, api_key):
     """Call OpenAI chat completions API for task analysis"""
-    response = _http_json(
-        'https://api.openai.com/v1/chat/completions',
-        {
-            'model': 'gpt-3.5-turbo',
-            'messages': [{'role': 'user', 'content': create_analysis_prompt(goal, tasks)}],
-            'temperature': 0.7
-        },
-        headers={'Authorization': f'Bearer {api_key}'}
-    )
-    return parse_ai_response(response['choices'][0]['message']['content'])
+    last_error = None
+    for model in ('gpt-4o-mini', 'gpt-3.5-turbo'):
+        try:
+            response = _http_json(
+                'https://api.openai.com/v1/chat/completions',
+                {
+                    'model': model,
+                    'messages': [{'role': 'user', 'content': create_analysis_prompt(goal, tasks)}],
+                    'temperature': 0.7
+                },
+                headers={'Authorization': f'Bearer {api_key}'}
+            )
+            return parse_ai_response(response['choices'][0]['message']['content'])
+        except Exception as e:
+            last_error = e
+            print(f'OpenAI model {model} failed: {e}')
+    raise last_error
 
 
 def call_gemini_api(goal, tasks, api_key):
     """Call Gemini generateContent API for task analysis"""
-    response = _http_json(
-        f'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}',
-        {'contents': [{'parts': [{'text': create_analysis_prompt(goal, tasks)}]}]}
-    )
-    return parse_ai_response(response['candidates'][0]['content']['parts'][0]['text'])
+    last_error = None
+    for model in ('gemini-2.0-flash', 'gemini-1.5-flash'):
+        try:
+            response = _http_json(
+                f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}',
+                {'contents': [{'parts': [{'text': create_analysis_prompt(goal, tasks)}]}]}
+            )
+            return parse_ai_response(response['candidates'][0]['content']['parts'][0]['text'])
+        except Exception as e:
+            last_error = e
+            print(f'Gemini model {model} failed: {e}')
+    raise last_error
 
 
 def parse_ai_response(content):
