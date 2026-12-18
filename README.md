@@ -44,7 +44,7 @@ The app works great without API keys using smart fallback analysis. For enhanced
 python app.py
 ```
 
-Visit `http://localhost:5000` in your browser.
+Visit `http://localhost:5001` in your browser.
 
 ## How to Use
 

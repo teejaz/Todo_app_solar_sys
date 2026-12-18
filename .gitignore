@@ -2,7 +2,13 @@ __pycache__/
 *.pyc
 *.log
 venv/
+.venv/
 .env
+instance/
+*.db
+deployment/
+lambda-deployment.zip
+.aws-sam/
 
 # Elastic Beanstalk Files
 .elasticbeanstalk/*

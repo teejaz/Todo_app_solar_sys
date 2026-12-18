@@ -45,8 +45,9 @@ def dashboard():
 
 @app.route("/analyze", methods=["POST"])
 def analyze():
+    data = {}
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         goal = data.get('goal', '')
         tasks = data.get('tasks', [])
         
@@ -70,50 +71,26 @@ def get_ai_analysis(goal, tasks):
     """
     Get AI analysis using OpenAI API or fallback to Gemini
     """
-    print("=== API KEY DEBUG INFO ===")
-    
-    # Debug environment loading
-    print(f"Current working directory: {os.getcwd()}")
-    print(f".env file exists: {os.path.exists('.env')}")
-    
     # Try OpenAI first (if API key is available)
     openai_key = os.getenv('OPENAI_API_KEY')
-    print(f"OpenAI key found: {'Yes' if openai_key else 'No'}")
     if openai_key:
-        print(f"OpenAI key length: {len(openai_key)}")
-        print(f"OpenAI key starts with: {openai_key[:10]}...")
-        # Remove quotes if present
         openai_key = openai_key.strip("'\"")
-        print(f"Trying OpenAI API...")
         try:
-            result = call_openai_api(goal, tasks, openai_key)
-            print("OpenAI API succeeded!")
-            return result
+            return call_openai_api(goal, tasks, openai_key)
         except Exception as e:
             print(f"OpenAI API failed: {e}")
-            import traceback
-            traceback.print_exc()
-    
+
     # Try Gemini as fallback
     gemini_key = os.getenv('GEMINI_API_KEY')
-    print(f"Gemini key found: {'Yes' if gemini_key else 'No'}")
     if gemini_key:
-        print(f"Gemini key length: {len(gemini_key)}")
-        print(f"Gemini key starts with: {gemini_key[:10]}...")
         gemini_key = gemini_key.strip("'\"")
-        print(f"Trying Gemini API...")
         try:
-            result = call_gemini_api(goal, tasks, gemini_key)
-            print("Gemini API succeeded!")
-            return result
+            return call_gemini_api(goal, tasks, gemini_key)
         except Exception as e:
             print(f"Gemini API failed: {e}")
-            import traceback
-            traceback.print_exc()
-    
+
     # If no API keys or both fail, return fallback
     print("No API keys found or all APIs failed, using fallback")
-    print("=== END DEBUG INFO ===")
     return get_fallback_analysis(goal, tasks)
 
 def call_openai_api(goal, tasks, api_key):
@@ -229,7 +206,7 @@ def get_fallback_analysis(goal, tasks):
     random.seed(content_hash)  # Consistent random based on input
     
     # Simple emoji selection
-    emojis = ["📋", "💼", "📚", "🔧", "💡", "�", "🚀c", "⚡", "🎨", "🔍", "📝", "💻", "🌟", "🏆", "🔥"]
+    emojis = ["📋", "💼", "📚", "🔧", "💡", "🎯", "🚀", "⚡", "🎨", "🔍", "📝", "💻", "🌟", "🏆", "🔥"]
     
     analyzed = []
     for i, task in enumerate(tasks):
